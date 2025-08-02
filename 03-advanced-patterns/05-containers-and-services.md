@@ -3,6 +3,22 @@
 ## The Core Truth
 Your app doesn't run in isolation. It needs databases, caches, message queues. GitHub Actions lets you run these services right in your workflow. No mocking. Real testing.
 
+## The Networking Rules
+
+**Container Job** → Services accessed by name:
+```yaml
+DATABASE_URL: postgres://user:pass@postgres:5432/db  # Service name
+REDIS_URL: redis://redis:6379                        # Service name
+```
+
+**Runner Job** → Services accessed via localhost:
+```yaml
+DATABASE_URL: postgres://user:pass@localhost:5432/db  # Localhost
+REDIS_URL: redis://localhost:6379                     # Localhost
+```
+
+Remember this. It's the #1 source of connection errors.
+
 ## Service Containers: The Database Pattern
 
 ### Basic PostgreSQL Setup
@@ -117,6 +133,84 @@ jobs:
 ```
 
 **The key difference**: Inside a container, services are accessed by name, not localhost.
+
+## Private Registry Authentication
+
+### Using Private Service Images
+```yaml
+services:
+  database:
+    image: ghcr.io/myorg/custom-postgres:latest
+    credentials:
+      username: ${{ github.actor }}
+      password: ${{ secrets.GITHUB_TOKEN }}
+    env:
+      POSTGRES_PASSWORD: postgres
+      
+  app:
+    image: myregistry.azurecr.io/myapp:latest
+    credentials:
+      username: ${{ secrets.AZURE_REGISTRY_USERNAME }}
+      password: ${{ secrets.AZURE_REGISTRY_PASSWORD }}
+    ports:
+      - 8080:8080
+```
+
+### Docker Hub Rate Limits
+```yaml
+# Authenticate to avoid rate limits
+services:
+  redis:
+    image: redis:latest
+    credentials:
+      username: ${{ secrets.DOCKERHUB_USERNAME }}
+      password: ${{ secrets.DOCKERHUB_TOKEN }}
+```
+
+## Volume Mounting and Data Persistence
+
+### Persistent Database Data
+```yaml
+services:
+  postgres:
+    image: postgres:15
+    env:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - /data/postgres:/var/lib/postgresql/data
+    options: >-
+      --health-cmd pg_isready
+      --health-interval 10s
+      
+steps:
+  - name: Prepare database data
+    run: |
+      sudo mkdir -p /data/postgres
+      sudo chmod 777 /data/postgres
+      
+  - name: Restore database snapshot
+    run: |
+      # Restore from artifact or cache
+      tar -xzf db-snapshot.tar.gz -C /data/postgres
+```
+
+### Sharing Files with Services
+```yaml
+services:
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ${{ github.workspace }}/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${{ github.workspace }}/public:/usr/share/nginx/html:ro
+    ports:
+      - 80:80
+      
+steps:
+  - uses: actions/checkout@v4
+  
+  - name: Test with nginx
+    run: curl http://localhost/index.html
+```
 
 ## Advanced Service Patterns
 
@@ -285,6 +379,197 @@ jobs:
         with:
           wait-on: 'http://localhost:3000'
           config: baseUrl=http://localhost:3000
+```
+
+## Custom Docker Networks
+
+### Creating Isolated Networks
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create custom network
+        run: docker network create test-network
+        
+      - name: Start database
+        run: |
+          docker run -d \
+            --name postgres \
+            --network test-network \
+            --network-alias db \
+            -e POSTGRES_PASSWORD=postgres \
+            postgres:15
+            
+      - name: Start app
+        run: |
+          docker run -d \
+            --name app \
+            --network test-network \
+            -e DATABASE_URL=postgres://postgres:postgres@db:5432/test \
+            myapp:latest
+            
+      - name: Run tests
+        run: |
+          docker run --rm \
+            --network test-network \
+            myapp:test npm test
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker stop postgres app || true
+          docker network rm test-network || true
+```
+
+### Bridge Network Configuration
+```yaml
+services:
+  backend:
+    image: myapp:backend
+    options: >-
+      --network-alias backend
+      --add-host=external-api:10.0.0.5
+      --dns 8.8.8.8
+    
+  frontend:
+    image: myapp:frontend
+    options: >-
+      --network-alias frontend
+      --link backend:api
+```
+
+## Multi-Stage Service Testing
+
+### Progressive Service Integration
+```yaml
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test:unit
+      
+  integration-tests:
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test:integration
+      
+  e2e-tests:
+    runs-on: ubuntu-latest
+    needs: integration-tests
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+      redis:
+        image: redis:7
+      rabbitmq:
+        image: rabbitmq:3
+        ports:
+          - 5672:5672
+          - 15672:15672
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test:e2e
+```
+
+### Service Dependency Chain
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Start services in order
+      - name: Start database
+        run: |
+          docker run -d --name postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 5432:5432 \
+            postgres:15
+          
+          # Wait for database
+          timeout 30 bash -c 'until pg_isready -h localhost; do sleep 1; done'
+          
+      - name: Initialize database
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE app;"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d app < schema.sql
+          
+      - name: Start cache layer
+        run: |
+          docker run -d --name redis \
+            -p 6379:6379 \
+            redis:7 \
+            redis-server --requirepass secret
+            
+      - name: Start application
+        run: |
+          docker run -d --name app \
+            -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/app \
+            -e REDIS_URL=redis://:secret@host.docker.internal:6379 \
+            -p 3000:3000 \
+            myapp:latest
+            
+      - name: Run tests
+        run: npm test
+        env:
+          API_URL: http://localhost:3000
+```
+
+## Health Check Best Practices
+
+### Comprehensive Health Checks
+```yaml
+services:
+  postgres:
+    image: postgres:15
+    options: >-
+      --health-cmd "pg_isready -U postgres -d postgres"
+      --health-interval 10s
+      --health-timeout 5s
+      --health-retries 5
+      --health-start-period 30s
+      
+  elasticsearch:
+    image: elasticsearch:8.11.0
+    options: >-
+      --health-cmd "curl -f http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"
+      --health-interval 15s
+      --health-timeout 10s
+      --health-retries 10
+      --health-start-period 60s
+      
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    options: >-
+      --health-cmd "kafka-topics --bootstrap-server localhost:9092 --list"
+      --health-interval 10s
+      --health-timeout 10s
+      --health-retries 20
+      --health-start-period 40s
+```
+
+### Custom Health Check Scripts
+```yaml
+services:
+  myapp:
+    image: myapp:latest
+    volumes:
+      - ${{ github.workspace }}/healthcheck.sh:/healthcheck.sh:ro
+    options: >-
+      --health-cmd "/healthcheck.sh"
+      --health-interval 5s
+      --health-timeout 3s
+      --health-retries 3
 ```
 
 ## Performance Optimization
@@ -477,6 +762,121 @@ jobs:
           
       - name: Integration tests
         run: npm run test:integration
+```
+
+## Container Jobs vs Runner Jobs: Complete Reference
+
+### Container Job Networking
+```yaml
+# Job runs INSIDE a container
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: 
+      image: node:20
+      options: --network-alias myapp
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        # NO PORT MAPPING NEEDED!
+      
+      redis:
+        image: redis:7
+        # NO PORT MAPPING NEEDED!
+    
+    steps:
+      - name: Test connections
+        run: |
+          # Use service names directly
+          ping -c 1 postgres  # Works!
+          ping -c 1 redis     # Works!
+          
+          # Connection strings use service names
+          DATABASE_URL=postgres://postgres:postgres@postgres:5432/db
+          REDIS_URL=redis://redis:6379
+```
+
+### Runner Job Networking
+```yaml
+# Job runs DIRECTLY on runner
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # No container specified - runs on VM
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432  # PORT MAPPING REQUIRED!
+      
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379  # PORT MAPPING REQUIRED!
+    
+    steps:
+      - name: Test connections
+        run: |
+          # Must use localhost
+          ping -c 1 postgres  # FAILS!
+          ping -c 1 localhost # Works!
+          
+          # Connection strings use localhost
+          DATABASE_URL=postgres://postgres:postgres@localhost:5432/db
+          REDIS_URL=redis://localhost:6379
+```
+
+### The Key Differences
+
+| Aspect | Container Job | Runner Job |
+|--------|---------------|------------|
+| Hostname | Service name (e.g., `postgres`) | `localhost` or `127.0.0.1` |
+| Port mapping | Not needed | Required (`ports:`) |
+| Network | Shared Docker network | Host network |
+| Performance | Slightly slower startup | Faster startup |
+| Isolation | Better isolation | Less isolation |
+
+### When to Use Each
+
+**Use Container Jobs When:**
+- You need a specific runtime environment
+- You want consistent behavior across different runners
+- You're testing containerized applications
+- You need multiple services to communicate
+
+**Use Runner Jobs When:**
+- You need maximum performance
+- You're using GitHub-hosted runners efficiently
+- You need to access runner-specific tools
+- You're running simple integration tests
+
+### Mixed Mode: Container Actions in Runner Jobs
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Job runs on runner
+    
+    services:
+      postgres:
+        image: postgres:15
+        ports:
+          - 5432:5432
+    
+    steps:
+      # This step runs in a container!
+      - uses: docker://node:20
+        with:
+          args: npm test
+        env:
+          # Still use localhost because JOB is on runner
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/db
 ```
 
 Services make your tests real. Use them liberally. Your production environment will thank you.
