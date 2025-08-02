@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a comprehensive GitHub Actions learning guide consisting of 36 markdown files organized into 5 progressive learning paths. The guide teaches GitHub Actions from first principles with a focus on clarity over complexity.
+This is a comprehensive GitHub Actions learning guide consisting of 33 markdown files organized into 5 progressive learning paths. The guide teaches GitHub Actions from first principles with a focus on clarity over complexity.
 
 ## Repository Structure
 

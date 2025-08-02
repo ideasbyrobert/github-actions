@@ -124,4 +124,4 @@ MIT. Use it, share it, teach it.
 
 **Remember**: GitHub Actions isn't complex. It's just poorly explained. Until now.
 
-Start with `01-foundations/01-the-heart.md`. See you on the other side.
+Start with `01-foundations/00-your-first-workflow.md`. See you on the other side.
