@@ -38,6 +38,7 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 4. **04-release-automation.md** - Perfect releases, every time
 5. **05-advanced-triggers.md** - Beyond push and PR
 6. **06-artifacts-mastery.md** - Share data between everything
+7. **07-workflow-run-management.md** - Monitor, debug, and control your workflows
 
 ### 🚀 03-advanced-patterns: Level Up
 1. **01-reusable-workflows.md** - Write once, use everywhere

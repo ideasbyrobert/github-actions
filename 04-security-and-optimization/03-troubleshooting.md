@@ -5,15 +5,20 @@ Workflows fail. It's not if, it's when. The difference between a 5-minute fix an
 
 ## The Debug Hierarchy
 
+> **Note**: For comprehensive workflow run management including monitoring, logs, and debugging UI features, see [07-workflow-run-management.md](../02-workflow-mastery/07-workflow-run-management.md)
+
 ### Level 1: Enable Debug Logging
 ```yaml
 # Repository Settings → Secrets → Actions
 # Add these secrets:
-ACTIONS_RUNNER_DEBUG: true
-ACTIONS_STEP_DEBUG: true
+ACTIONS_RUNNER_DEBUG: true  # Runner diagnostic logs
+ACTIONS_STEP_DEBUG: true     # Verbose step execution
+
+# Or enable when re-running failed jobs:
+# Click "Re-run jobs" → ✓ Enable debug logging
 ```
 
-Now workflows show EVERYTHING. Use sparingly - logs get huge.
+Now workflows show EVERYTHING. Use sparingly - logs get huge. Debug logs appear in the `runner-diagnostic-logs/` folder when you download log archives.
 
 ### Level 2: Strategic Debugging
 ```yaml
