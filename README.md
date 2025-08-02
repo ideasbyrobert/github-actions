@@ -60,6 +60,8 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 ### 🌍 05-real-world-scenarios: See It Work
 1. **01-complete-ci-cd.md** - Full production pipeline
 2. **02-environment-protection.md** - Production safety gates
+3. **03-container-orchestration-pipelines.md** - ArgoCD, Kubernetes, Rancher, and multi-cloud deployments
+4. **04-post-deployment-validation.md** - Enterprise-grade deployment verification with Artifactory
 
 ## The Philosophy
 
