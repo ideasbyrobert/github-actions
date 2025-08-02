@@ -49,6 +49,7 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 7. **07-github-api-mastery.md** - Automate everything
 8. **08-custom-protection-rules.md** - Automated deployment gates
 9. **09-github-apps-complete-guide.md** - Build powerful GitHub integrations
+10. **10-action-release-and-maintenance.md** - Ship and maintain actions like a pro
 
 ### 🔒 04-security-and-optimization: Production Ready
 1. **01-security-first.md** - Protecting your workflows

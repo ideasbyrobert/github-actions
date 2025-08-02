@@ -411,6 +411,8 @@ jobs:
 
 ## Publishing to the Marketplace
 
+> **Note**: For comprehensive guidance on versioning, releasing, and long-term maintenance of actions, see [10-action-release-and-maintenance.md](./10-action-release-and-maintenance.md)
+
 ### 1. Prepare Your Repository
 ```bash
 # Required files
