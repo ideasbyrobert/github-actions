@@ -29,12 +29,15 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 6. **05-the-power-moves.md** - The 20% that does 80%
 7. **06-the-syntax.md** - YAML without the tears
 8. **07-the-intelligence.md** - Contexts and expressions demystified
+9. **08-workflow-commands.md** - Talk to the runner
 
 ### 🔧 02-workflow-mastery: Real Work
 1. **01-testing-that-works.md** - CI that's actually fast
 2. **02-deployment-done-right.md** - Ship without fear
 3. **03-dependency-mastery.md** - Cache, update, publish
 4. **04-release-automation.md** - Perfect releases, every time
+5. **05-advanced-triggers.md** - Beyond push and PR
+6. **06-artifacts-mastery.md** - Share data between everything
 
 ### 🚀 03-advanced-patterns: Level Up
 1. **01-reusable-workflows.md** - Write once, use everywhere
@@ -43,6 +46,9 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 4. **04-understanding-runners.md** - Where your code actually runs
 5. **05-containers-and-services.md** - Testing with real dependencies
 6. **06-custom-actions-development.md** - Build your own tools
+7. **07-github-api-mastery.md** - Automate everything
+8. **08-custom-protection-rules.md** - Automated deployment gates
+9. **09-github-apps-complete-guide.md** - Build powerful GitHub integrations
 
 ### 🔒 04-security-and-optimization: Production Ready
 1. **01-security-first.md** - Protecting your workflows
@@ -100,7 +106,7 @@ Need something specific? Jump to:
 
 ## The Challenge
 
-Read one file per day. In four weeks, you'll know more about GitHub Actions than 95% of developers.
+Read one file per day. In five weeks, you'll know more about GitHub Actions than 95% of developers.
 
 ## Contributing
 
