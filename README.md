@@ -21,13 +21,14 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 ## The Learning Path
 
 ### 🎯 01-foundations: The Core (Start Here)
-1. **01-the-heart.md** - What GitHub Actions really is
-2. **02-the-mental-model.md** - How to think about Actions
-3. **03-the-anatomy.md** - The six concepts that matter
-4. **04-the-flow.md** - How execution actually works
-5. **05-the-power-moves.md** - The 20% that does 80%
-6. **06-the-syntax.md** - YAML without the tears
-7. **07-the-intelligence.md** - Contexts and expressions demystified
+1. **00-your-first-workflow.md** - Hello, Actions! (Start here if new)
+2. **01-the-heart.md** - What GitHub Actions really is
+3. **02-the-mental-model.md** - How to think about Actions
+4. **03-the-anatomy.md** - The six concepts that matter
+5. **04-the-flow.md** - How execution actually works
+6. **05-the-power-moves.md** - The 20% that does 80%
+7. **06-the-syntax.md** - YAML without the tears
+8. **07-the-intelligence.md** - Contexts and expressions demystified
 
 ### 🔧 02-workflow-mastery: Real Work
 1. **01-testing-that-works.md** - CI that's actually fast
@@ -39,6 +40,9 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 1. **01-reusable-workflows.md** - Write once, use everywhere
 2. **02-composite-actions.md** - Building blocks of automation
 3. **03-workflow-optimization.md** - Speed without sacrifice
+4. **04-understanding-runners.md** - Where your code actually runs
+5. **05-containers-and-services.md** - Testing with real dependencies
+6. **06-custom-actions-development.md** - Build your own tools
 
 ### 🔒 04-security-and-optimization: Production Ready
 1. **01-security-first.md** - Protecting your workflows
@@ -47,6 +51,7 @@ Start at the beginning. Each concept builds on the last. Skip nothing.
 
 ### 🌍 05-real-world-scenarios: See It Work
 1. **01-complete-ci-cd.md** - Full production pipeline
+2. **02-environment-protection.md** - Production safety gates
 
 ## The Philosophy
 
@@ -95,7 +100,7 @@ Need something specific? Jump to:
 
 ## The Challenge
 
-Read one file per day. In three weeks, you'll know more about GitHub Actions than 95% of developers.
+Read one file per day. In four weeks, you'll know more about GitHub Actions than 95% of developers.
 
 ## Contributing
 
