@@ -137,6 +137,91 @@ steps:
       npm test
 ```
 
+## The Anatomy of a Step: Multi-Language Examples
+
+A `step` is the smallest unit of work. It's either a `run` command or a reusable `uses` action. The most common pattern is to use a `setup-*` action to prepare an environment, then `run` commands in that environment.
+
+Here's how it looks across different languages.
+
+### Node.js
+
+```yaml
+- name: Set up Node.js
+  # This action installs a specific Node.js version
+  uses: actions/setup-node@v4
+  with:
+    node-version: '20'
+    cache: 'npm' # Or 'yarn', 'pnpm'
+
+- name: Install dependencies and run tests
+  run: |
+    npm ci
+    npm test
+```
+
+### Python
+
+```yaml
+- name: Set up Python
+  # This action installs a specific Python version
+  uses: actions/setup-python@v5
+  with:
+    python-version: '3.11'
+    cache: 'pip'
+
+- name: Install dependencies and run tests
+  run: |
+    pip install -r requirements.txt
+    pytest
+```
+
+### Go
+
+```yaml
+- name: Set up Go
+  # This action installs a specific Go version
+  uses: actions/setup-go@v5
+  with:
+    go-version: '1.21'
+    cache: true
+
+- name: Run tests
+  run: go test ./...
+```
+
+### Java (with Maven)
+
+```yaml
+- name: Set up JDK
+  # This action installs a specific Java version
+  uses: actions/setup-java@v4
+  with:
+    java-version: '17'
+    distribution: 'temurin' # Popular open-source distribution
+    cache: 'maven'
+
+- name: Run tests with Maven
+  run: mvn -B test
+```
+
+### Ruby
+
+```yaml
+- name: Set up Ruby
+  # This action installs a specific Ruby version
+  uses: ruby/setup-ruby@v1
+  with:
+    ruby-version: '3.2'
+    bundler-cache: true # Caches gems
+
+- name: Install dependencies and run tests
+  run: |
+    bundle install
+    bundle exec rake
+```
+
+**Key Idea**: The pattern is always the same: `checkout` code -> `setup` environment -> `run` tools. Mastering this makes you language-agnostic in your CI/CD approach.
+
 ### The Power Features
 ```yaml
 steps:

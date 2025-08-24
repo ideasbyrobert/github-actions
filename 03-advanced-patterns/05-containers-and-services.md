@@ -60,6 +60,131 @@ jobs:
 - `ports` maps container port to host
 - Your tests connect via localhost
 
+### Real-World Example: Python App with a Postgres Service
+
+Let's make this concrete. Here is a complete example of a Python Flask application that connects to a PostgreSQL database service to run integration tests.
+
+#### The Goal
+We want to test that our Python application can successfully connect to a real database and perform a simple query.
+
+#### The Files
+
+First, let's assume we have a simple Flask app in `app.py`:
+
+```python
+# app.py
+import os
+import psycopg2
+from flask import Flask
+
+app = Flask(__name__)
+
+def get_db_connection():
+    conn = psycopg2.connect(
+        host=os.environ.get('POSTGRES_HOST'),
+        database=os.environ.get('POSTGRES_DB'),
+        user=os.environ.get('POSTGRES_USER'),
+        password=os.environ.get('POSTGRES_PASSWORD'))
+    return conn
+
+@app.route('/')
+def index():
+    try:
+        conn = get_db_connection()
+        db_version = conn.cursor().execute('SELECT version()')
+        conn.close()
+        return f"<h1>Success!</h1><p>Connected to PostgreSQL.</p>"
+    except Exception as e:
+        return f"<h1>Error</h1><p>Could not connect to database: {e}</p>", 500
+
+# A simple test function, could be in a separate test file
+def test_db_connection():
+    """This function is what our CI will run."""
+    assert os.environ.get('POSTGRES_HOST'), "POSTGRES_HOST env var not set"
+    conn = get_db_connection()
+    assert conn.status == 1 # 1 == STATUS_READY
+    conn.close()
+    print("Database connection successful!")
+
+if __name__ == '__main__':
+    # This part is for local execution, not used by CI directly
+    app.run(host='0.0.0.0', port=5000)
+```
+
+And its dependencies in `requirements.txt`:
+```
+Flask==3.0.0
+psycopg2-binary==2.9.9
+```
+
+#### The Workflow
+
+Now, here's the workflow that tests this application using a service container.
+
+```yaml
+name: Test Python App with Postgres Service
+
+on: [push, pull_request]
+
+jobs:
+  test-with-service:
+    runs-on: ubuntu-latest
+
+    # 1. Define the service container
+    services:
+      # The 'postgres' key is the hostname for the service
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: testdb
+        # Health check to wait until Postgres is ready
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          # Map port 5432 on the service to 5432 on the host runner
+          - 5432:5432
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Database Connection Test
+        # 2. Set environment variables for the Python script
+        # Note: We use 'localhost' because the job runs on the host runner,
+        # not inside a container. The service's port is mapped to the host.
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432 # The port mapped from the service
+          POSTGRES_DB: testdb
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpassword
+        # 3. Run the test
+        run: python -c 'from app import test_db_connection; test_db_connection()'
+```
+
+#### How It Works: The Key Connections
+
+1.  **`services.postgres`**: This block tells GitHub Actions to start a `postgres:15-alpine` Docker container *before* the `steps` begin.
+2.  **Hostname is `localhost`**: Because the `steps` run on the `ubuntu-latest` host machine, the Python script connects to `localhost`. The `ports: - 5432:5432` mapping makes the service's port 5432 available on the host's port 5432.
+3.  **`env` Variables**: The workflow passes the database credentials and connection info to the Python script via environment variables. This is a best practice, avoiding hardcoded secrets.
+4.  **Health Check**: The `options` block is critical. It prevents the `steps` from starting until the PostgreSQL server inside the container is fully initialized and ready to accept connections. Without this, you would get "connection refused" errors.
+
+This pattern gives you a high-fidelity integration test. You're not mocking the database; you're testing against the real thing, catching integration issues early.
+
 ### Multiple Services
 ```yaml
 services:

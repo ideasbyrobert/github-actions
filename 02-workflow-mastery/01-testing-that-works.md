@@ -5,30 +5,151 @@ Every CI system does the same thing: run tests when code changes. The difference
 
 Here's how to build the good kind.
 
-## The Universal Testing Pattern
+## The Universal Testing Pattern (for any language)
+
+The core logic for CI is the same everywhere: check out code, set up the environment, install dependencies, and run tests. The only thing that changes is the language-specific commands.
+
+This pattern handles 80% of projects. It triggers on all code changes, caches dependencies, uses deterministic installs, and provides a solid foundation for fast, reliable testing.
+
+<details>
+<summary><strong>Node.js Example</strong></summary>
 
 ```yaml
-name: CI
+name: Node.js CI
 on: [push, pull_request]
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm test
-```
+      - name: Check out code
+        uses: actions/checkout@v4
 
-This handles 80% of projects. Why it works:
-- Triggers on all code changes
-- Caches dependencies (the `cache: npm` magic)
-- Uses `npm ci` not `npm install` (faster, deterministic)
-- Fails fast, fixes easy
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci # Use 'ci' for faster, more reliable installs
+
+      - name: Run tests
+        run: npm test
+```
+**Why it works:**
+- **`actions/setup-node`**: Installs Node.js and configures the `npm` cache.
+- **`npm ci`**: Uses the `package-lock.json` for deterministic and fast dependency installation.
+- **Matrix Strategy**: Tests against multiple Node.js versions simultaneously.
+
+</details>
+
+<details>
+<summary><strong>Python Example</strong></summary>
+
+```yaml
+name: Python CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11"]
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests with pytest
+        run: pytest
+```
+**Why it works:**
+- **`actions/setup-python`**: Installs Python and configures the `pip` cache.
+- **`pip install -r`**: Installs dependencies from a requirements file.
+- **Matrix Strategy**: Ensures your code works across different Python versions.
+
+</details>
+
+<details>
+<summary><strong>Go Example</strong></summary>
+
+```yaml
+name: Go CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go-version: ['1.20', '1.21']
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Go ${{ matrix.go-version }}
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: true
+
+      - name: Run tests
+        run: go test -v ./...
+```
+**Why it works:**
+- **`actions/setup-go`**: Installs Go and enables dependency caching.
+- **`go test -v ./...`**: Runs all tests in the repository verbosely.
+- **Matrix Strategy**: Validates compatibility with multiple Go versions.
+
+</details>
+
+<details>
+<summary><strong>Java (Maven) Example</strong></summary>
+
+```yaml
+name: Java CI with Maven
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java-version: [ '11', '17' ]
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run tests with Maven
+        run: mvn -B test --file pom.xml
+```
+**Why it works:**
+- **`actions/setup-java`**: Installs the JDK and configures the Maven cache.
+- **`distribution: 'temurin'`**: Uses a popular, open-source build of OpenJDK.
+- **`mvn -B test`**: Runs tests in batch mode to prevent interactive prompts.
+- **Matrix Strategy**: Verifies the code against key Long-Term Support (LTS) Java versions.
+
+</details>
 
 ## The Speed Secrets
 
